@@ -3,6 +3,13 @@ import React, { Component } from 'react';
 import AppSearchBar from '../app_search_bar.jsx';
 
 class Header extends Component {
+  // the page-wide $(document).foundation() in lib/setup runs before React
+  // renders this top bar; without its own init, Foundation's resize handler
+  // throws "Cannot read properties of undefined (reading 'sticky_class')"
+  componentDidMount() {
+    $(document).foundation();
+  }
+
   componentDidUpdate() {
     $(document).foundation();
   }
