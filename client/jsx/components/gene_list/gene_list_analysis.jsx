@@ -47,6 +47,33 @@ const LIST_SOURCES = [
   { key: 'paper', label: 'Paper' },
   { key: 'coexpression', label: 'Co-expressed genes' },
 ];
+// the list sources grouped into rows for the "Make the list from" picker
+const SOURCE_GROUPS = [
+  { label: 'Genes', keys: ['paste'] },
+  { label: 'Annotations', keys: ['go', 'goslim', 'phenotype', 'chemical', 'disease'] },
+  { label: 'Biology', keys: ['pathway', 'complex', 'regulator', 'domain'] },
+  { label: 'More', keys: ['paper', 'coexpression'] },
+];
+const SOURCE_LABEL = {};
+LIST_SOURCES.forEach((source) => {
+  SOURCE_LABEL[source.key] = source.label;
+});
+// pill buttons; scoped under .gla-sources and specific enough to override Foundation's button styles
+const SOURCE_PICKER_CSS = `
+.gla-sources { border: 1px solid #e3e3e3; border-radius: 6px; background: #fafafa; padding: 0.4rem 0.75rem; }
+.gla-sources .gla-source-row { display: flex; align-items: center; padding: 0.15rem 0; }
+.gla-sources .gla-source-row + .gla-source-row { border-top: 1px solid #eee; }
+.gla-sources .gla-source-group { flex: none; width: 6.6rem; font-size: 0.68rem; font-weight: bold;
+  text-transform: uppercase; letter-spacing: 0.03em; color: #8a8a8a; }
+.gla-sources .gla-source-chips { flex: 1; min-width: 0; }
+.gla-sources button.gla-chip { margin: 0.2rem 0.3rem 0.2rem 0; padding: 0.2rem 0.65rem; border: 1px solid #c9d3df;
+  border-radius: 999px; background: #fff; color: #3d5a80; font-family: inherit; font-size: 0.75rem; font-weight: normal;
+  line-height: 1.4; box-shadow: none; transition: background 0.15s, border-color 0.15s; }
+.gla-sources button.gla-chip:hover, .gla-sources button.gla-chip:focus { border-color: #6787ab; background: #eef2f7;
+  color: #3d5a80; }
+.gla-sources button.gla-chip.active, .gla-sources button.gla-chip.active:hover { border-color: #6787ab;
+  background: #6787ab; color: #fff; }
+`;
 
 // the list sources that pick a term of an annotation category
 const TERM_CATEGORIES = {
@@ -1052,20 +1079,30 @@ const GeneListAnalysis = createReactClass({
   renderSourceTabs() {
     return (
       <div style={{ marginBottom: '0.75rem' }}>
-        <div>
+        <style>{SOURCE_PICKER_CSS}</style>
+        <div style={{ marginBottom: '0.25rem' }}>
           <b>Make the list from</b>
         </div>
-        {LIST_SOURCES.map((source) => (
-          <button
-            key={source.key}
-            type="button"
-            className={'button tiny' + (this.state.listSource === source.key ? '' : ' secondary')}
-            style={{ marginRight: '0.25rem', marginBottom: '0.25rem' }}
-            onClick={() => this.setListSource(source.key)}
-          >
-            {source.label}
-          </button>
-        ))}
+        <div className="gla-sources">
+          {SOURCE_GROUPS.map((group) => (
+            <div key={group.label} className="gla-source-row">
+              <span className="gla-source-group">{group.label}</span>
+              <span className="gla-source-chips">
+                {group.keys.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={'gla-chip' + (this.state.listSource === key ? ' active' : '')}
+                    aria-pressed={this.state.listSource === key}
+                    onClick={() => this.setListSource(key)}
+                  >
+                    {SOURCE_LABEL[key]}
+                  </button>
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     );
   },
