@@ -1040,7 +1040,10 @@ const GeneListAnalysis = createReactClass({
         geneIds={ids}
         highlight={this.state.networkHighlight}
         onClearHighlight={() => this.setState({ networkHighlight: null })}
-        onVisibleGenesChange={(ids) => this.setState({ networkGeneIds: ids })}
+        onVisibleGenesChange={(ids) => {
+          const prev = this.state.networkGeneIds;
+          if (!prev || prev.join() !== ids.join()) this.setState({ networkGeneIds: ids });
+        }}
         onAnalyzeGenes={this.analyzeGenes}
       />
     );

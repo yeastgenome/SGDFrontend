@@ -153,7 +153,8 @@ const NetworkGraph = createReactClass({
   },
 
   componentDidUpdate(prevProps) {
-    if (prevProps.geneIds !== this.props.geneIds) {
+    // compare contents: the parent passes a new array on every render
+    if (prevProps.geneIds.join() !== this.props.geneIds.join()) {
       // a new list gets the default evidence threshold for its size
       this.setState({ minEvidence: '' }, () => this.load());
     } else if (prevProps.highlight !== this.props.highlight) {
