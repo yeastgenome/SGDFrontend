@@ -185,6 +185,7 @@ function edgeSummary(edge) {
 }
 
 const isTerm = (n) => n.kind === 'term';
+const TERM_KINDS = EDGE_TYPES.filter((t) => t.noun).map((t) => t.key);
 
 // what a term node is, e.g. "complex · 4 list genes of 7"
 function termSummary(t) {
@@ -259,7 +260,7 @@ const NetworkGraph = createReactClass({
       bioent_ids: this.props.geneIds,
       edge_types: edgeTypes,
       neighbors: parseInt(this.state.neighbors),
-      term_nodes: this.state.termNodes,
+      term_nodes: this.state.termNodes && TERM_KINDS.some((k) => this.state.edgeTypes[k]),
     };
     if (this.state.minEvidence) body.min_evidence = parseInt(this.state.minEvidence);
     this.setState({ pending: true, error: null, info: null });
@@ -298,6 +299,8 @@ const NetworkGraph = createReactClass({
     }
     const maxDegree = Math.max(1, ...nodes.filter((n) => !isTerm(n)).map((n) => n.degree));
     const maxListGenes = Math.max(1, ...nodes.filter(isTerm).map((n) => n.list_genes));
+    // with term boxes, keep the gene circles small enough not to cover them
+    const geneSize = nodes.some(isTerm) ? [14, 12] : [16, 24];
     // line width by strength within each kind of edge
     let maxWeight = {};
     data.edges.forEach((e) => {
@@ -319,7 +322,12 @@ const NetworkGraph = createReactClass({
             }
           : {
               group: 'nodes',
-              data: { id: 'n' + n.id, gene: n, label: n.name, size: 16 + (24 * n.degree) / maxDegree },
+              data: {
+                id: 'n' + n.id,
+                gene: n,
+                label: n.name,
+                size: geneSize[0] + (geneSize[1] * n.degree) / maxDegree,
+              },
               classes: n.in_list ? 'list' : 'neighbor',
             }
       )
@@ -362,8 +370,11 @@ const NetworkGraph = createReactClass({
           'border-width': 2,
           'font-style': 'italic',
           color: '#444',
+          // labels only on hover or around a clicked node, so they don't pile up
+          label: '',
         },
       },
+      { selector: 'node.term.hover, node.term.shown', style: { label: 'data(label)', 'z-index': 10 } },
       { selector: 'node.highlight', style: { 'border-width': 4, 'border-color': HIGHLIGHT_COLOR } },
       { selector: 'node.selected', style: { 'border-width': 4, 'border-color': '#333' } },
       { selector: '.faded', style: { opacity: 0.15 } },
@@ -405,7 +416,11 @@ const NetworkGraph = createReactClass({
       }
     });
     run.run();
-    this.cy.on('mouseover', 'node', (e) => this.showNode(e.target));
+    this.cy.on('mouseover', 'node', (e) => {
+      e.target.addClass('hover');
+      this.showNode(e.target);
+    });
+    this.cy.on('mouseout', 'node', (e) => e.target.removeClass('hover'));
     this.cy.on('mouseover', 'edge', (e) => this.showEdge(e.target));
     this.cy.on('tap', 'node', (e) => this.selectNode(e.target));
     this.cy.on('tap', (e) => {
@@ -432,10 +447,11 @@ const NetworkGraph = createReactClass({
 
   selectNode(node) {
     if (!this.cy) return;
-    this.cy.elements().removeClass('faded selected');
+    this.cy.elements().removeClass('faded selected shown');
     if (!node) return;
     const neighborhood = node.closedNeighborhood();
     this.cy.elements().not(neighborhood).addClass('faded');
+    neighborhood.nodes().addClass('shown');
     node.addClass('selected');
     this.showNode(node);
   },
@@ -501,6 +517,7 @@ const NetworkGraph = createReactClass({
 
   renderControls() {
     const data = this.state.data;
+    const hasTermKind = TERM_KINDS.some((k) => this.state.edgeTypes[k]);
     return (
       <div>
         <div style={{ marginBottom: '0.5rem' }}>
@@ -586,15 +603,25 @@ const NetworkGraph = createReactClass({
               type="checkbox"
               id="gla_net_terms"
               checked={this.state.termNodes}
-              disabled={this.state.pending}
+              disabled={this.state.pending || !hasTermKind}
               onChange={() => this.setOption({ termNodes: !this.state.termNodes }, true)}
             />
             <label
               htmlFor="gla_net_terms"
-              title="Draw shared GO terms, complexes, pathways, phenotypes and so on as nodes linked to their genes"
+              style={hasTermKind ? null : { color: '#999' }}
+              title={
+                hasTermKind
+                  ? 'Draw the shared terms as boxes linked to their genes; point at a box for its name'
+                  : 'Tick a shared-term kind (GO, complex, pathway, phenotype, disease, domain, papers) to use this'
+              }
             >
               Show shared terms as nodes
             </label>
+            {hasTermKind ? null : (
+              <div>
+                <small style={{ color: '#999' }}>Tick a shared-term kind (GO, complex, pathway…) to use this</small>
+              </div>
+            )}
           </div>
         </div>
         {data ? this.renderSummary() : null}
