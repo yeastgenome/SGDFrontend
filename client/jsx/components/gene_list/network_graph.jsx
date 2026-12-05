@@ -46,7 +46,70 @@ const EDGE_TYPES = [
     key: 'shared_go',
     label: 'Shared GO annotations',
     short: 'shared GO annotations',
+    noun: 'specific GO terms',
     color: '#8c6d31',
+    style: 'solid',
+    checked: false,
+  },
+  {
+    key: 'complex',
+    label: 'Same complex',
+    short: 'same complex',
+    noun: 'complexes',
+    color: '#d62728',
+    style: 'solid',
+    checked: false,
+  },
+  {
+    key: 'pathway',
+    label: 'Same pathway',
+    short: 'same pathway',
+    noun: 'pathways',
+    color: '#17becf',
+    style: 'solid',
+    checked: false,
+  },
+  {
+    key: 'phenotype',
+    label: 'Shared phenotypes',
+    short: 'shared phenotypes',
+    noun: 'mutant phenotypes',
+    color: '#e377c2',
+    style: 'dashed',
+    checked: false,
+  },
+  {
+    key: 'disease',
+    label: 'Shared human disease',
+    short: 'shared disease',
+    noun: 'Disease Ontology terms',
+    color: '#7f7f7f',
+    style: 'dashed',
+    checked: false,
+  },
+  {
+    key: 'domain',
+    label: 'Shared protein domains',
+    short: 'shared domains',
+    noun: 'InterPro entries',
+    color: '#bcbd22',
+    style: 'dotted',
+    checked: false,
+  },
+  {
+    key: 'paper',
+    label: 'Co-cited papers',
+    short: 'co-cited papers',
+    noun: 'papers',
+    color: '#393b79',
+    style: 'dashed',
+    checked: false,
+  },
+  {
+    key: 'paralog',
+    label: 'Paralogs',
+    short: 'paralogs',
+    color: '#637939',
     style: 'solid',
     checked: false,
   },
@@ -101,8 +164,11 @@ function edgeSummary(edge) {
   if (edge.type === 'coexpression') {
     return 'co-expression score ' + edge.score + ' (rank ' + edge.rank + ' among top co-expressed genes)';
   }
-  if (edge.type === 'shared_go') {
-    return edge.shared_terms + ' shared specific GO terms: ' + edge.detail.join(', ');
+  if (edge.type === 'paralog') return 'paralogs';
+  if (EDGE_TYPE[edge.type].noun) {
+    // gene -> term edges (terms drawn as nodes) have no shared_terms
+    if (edge.shared_terms === undefined) return 'annotated to the term';
+    return edge.shared_terms + ' shared ' + EDGE_TYPE[edge.type].noun + ': ' + edge.detail.join(', ');
   }
   let text =
     edge.evidence +
@@ -116,6 +182,22 @@ function edgeSummary(edge) {
   if (edge.direction) text += ' · ' + edge.direction;
   if (edge.high_throughput_only) text += ' · high-throughput only';
   return text;
+}
+
+const isTerm = (n) => n.kind === 'term';
+
+// what a term node is, e.g. "complex · 4 list genes of 7"
+function termSummary(t) {
+  const kind = { shared_go: 'GO term', domain: 'InterPro entry' }[t.term_type] || t.term_type;
+  return (
+    kind +
+    (t.term_id && t.term_type === 'shared_go' ? ' ' + t.term_id : '') +
+    ' · ' +
+    t.list_genes +
+    ' list genes of ' +
+    t.genome_genes +
+    ' in the genome'
+  );
 }
 
 const NetworkGraph = createReactClass({
@@ -141,6 +223,7 @@ const NetworkGraph = createReactClass({
       neighbors: '0',
       layout: 'cose',
       hideUnconnected: true,
+      termNodes: false,
       data: null,
       pending: false,
       error: null,
@@ -172,7 +255,12 @@ const NetworkGraph = createReactClass({
       this.setState({ error: 'Choose at least one kind of connection.' });
       return;
     }
-    let body = { bioent_ids: this.props.geneIds, edge_types: edgeTypes, neighbors: parseInt(this.state.neighbors) };
+    let body = {
+      bioent_ids: this.props.geneIds,
+      edge_types: edgeTypes,
+      neighbors: parseInt(this.state.neighbors),
+      term_nodes: this.state.termNodes,
+    };
     if (this.state.minEvidence) body.min_evidence = parseInt(this.state.minEvidence);
     this.setState({ pending: true, error: null, info: null });
     Promise.all([postJson(NETWORK_URL, body), loadCytoscape()])
@@ -205,19 +293,36 @@ const NetworkGraph = createReactClass({
     if (!data || !this.container || !this.cytoscape) return;
     if (this.cy) this.cy.destroy();
     const nodes = this.visibleNodes();
-    if (this.props.onVisibleGenesChange) this.props.onVisibleGenesChange(nodes.map((n) => n.id));
-    const maxDegree = Math.max(1, ...nodes.map((n) => n.degree));
+    if (this.props.onVisibleGenesChange) {
+      this.props.onVisibleGenesChange(nodes.filter((n) => !isTerm(n)).map((n) => n.id));
+    }
+    const maxDegree = Math.max(1, ...nodes.filter((n) => !isTerm(n)).map((n) => n.degree));
+    const maxListGenes = Math.max(1, ...nodes.filter(isTerm).map((n) => n.list_genes));
     // line width by strength within each kind of edge
     let maxWeight = {};
     data.edges.forEach((e) => {
       maxWeight[e.type] = Math.max(maxWeight[e.type] || 0, e.weight);
     });
     const elements = nodes
-      .map((n) => ({
-        group: 'nodes',
-        data: { id: 'n' + n.id, gene: n, label: n.name, size: 16 + (24 * n.degree) / maxDegree },
-        classes: n.in_list ? 'list' : 'neighbor',
-      }))
+      .map((n) =>
+        isTerm(n)
+          ? {
+              group: 'nodes',
+              data: {
+                id: 'n' + n.id,
+                gene: n,
+                label: n.name.length > 30 ? n.name.slice(0, 28) + '…' : n.name,
+                size: 14 + (18 * n.list_genes) / maxListGenes,
+                color: EDGE_TYPE[n.term_type].color,
+              },
+              classes: 'term',
+            }
+          : {
+              group: 'nodes',
+              data: { id: 'n' + n.id, gene: n, label: n.name, size: 16 + (24 * n.degree) / maxDegree },
+              classes: n.in_list ? 'list' : 'neighbor',
+            }
+      )
       .concat(
         data.edges.map((e, i) => ({
           group: 'edges',
@@ -247,6 +352,18 @@ const NetworkGraph = createReactClass({
         },
       },
       { selector: 'node.neighbor', style: { 'background-color': NEIGHBOR_COLOR, 'border-color': '#888' } },
+      {
+        selector: 'node.term',
+        style: {
+          shape: 'round-rectangle',
+          'background-color': 'data(color)',
+          'background-opacity': 0.25,
+          'border-color': 'data(color)',
+          'border-width': 2,
+          'font-style': 'italic',
+          color: '#444',
+        },
+      },
       { selector: 'node.highlight', style: { 'border-width': 4, 'border-color': HIGHLIGHT_COLOR } },
       { selector: 'node.selected', style: { 'border-width': 4, 'border-color': '#333' } },
       { selector: '.faded', style: { opacity: 0.15 } },
@@ -361,9 +478,8 @@ const NetworkGraph = createReactClass({
     data.edges.forEach((e) => {
       const a = genes[e.source];
       const b = genes[e.target];
-      lines.push(
-        [a.name, a.systematic_name, b.name, b.systematic_name, e.type, e.weight, edgeSummary(e)].map(clean).join('\t')
-      );
+      const id = (n) => (isTerm(n) ? n.term_id || '' : n.systematic_name);
+      lines.push([a.name, id(a), b.name, id(b), e.type, e.weight, edgeSummary(e)].map(clean).join('\t'));
     });
     const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/tab-separated-values' });
     const link = document.createElement('a');
@@ -375,7 +491,7 @@ const NetworkGraph = createReactClass({
   },
 
   analyzeNetworkGenes() {
-    const nodes = this.visibleNodes();
+    const nodes = this.visibleNodes().filter((n) => !isTerm(n));
     if (!nodes.length || !this.props.onAnalyzeGenes) return;
     this.props.onAnalyzeGenes(
       nodes.map((n) => n.systematic_name),
@@ -465,6 +581,20 @@ const NetworkGraph = createReactClass({
               onChange={() => this.setOption({ hideUnconnected: !this.state.hideUnconnected })}
             />
             <label htmlFor="gla_net_hide">Hide unconnected list genes</label>
+            <br />
+            <input
+              type="checkbox"
+              id="gla_net_terms"
+              checked={this.state.termNodes}
+              disabled={this.state.pending}
+              onChange={() => this.setOption({ termNodes: !this.state.termNodes }, true)}
+            />
+            <label
+              htmlFor="gla_net_terms"
+              title="Draw shared GO terms, complexes, pathways, phenotypes and so on as nodes linked to their genes"
+            >
+              Show shared terms as nodes
+            </label>
           </div>
         </div>
         {data ? this.renderSummary() : null}
@@ -474,14 +604,15 @@ const NetworkGraph = createReactClass({
 
   renderSummary() {
     const data = this.state.data;
-    const shown = this.visibleNodes().length;
+    const shown = this.visibleNodes().filter((n) => !isTerm(n)).length;
+    const terms = data.nodes.filter(isTerm).length;
     const unconnected = data.nodes.filter((n) => n.in_list && n.degree === 0).length;
     return (
       <p style={{ marginBottom: '0.5rem' }}>
         {shown.toLocaleString()} genes ({data.list_size.toLocaleString()} in the list
         {data.neighbors_added ? ', ' + data.neighbors_added + ' connecting genes added' : ''}
         {this.state.hideUnconnected && unconnected ? ', ' + unconnected.toLocaleString() + ' unconnected hidden' : ''}
-        ), {data.shown_edges.toLocaleString()} connections
+        ){terms ? ', ' + terms.toLocaleString() + ' terms' : ''}, {data.shown_edges.toLocaleString()} connections
         {data.shown_edges < data.total_edges ? ' of ' + data.total_edges.toLocaleString() : ''}
         {Object.keys(data.edge_counts).length
           ? ' (' +
@@ -497,8 +628,22 @@ const NetworkGraph = createReactClass({
 
   renderInfo() {
     const info = this.state.info;
-    let text = 'Point at a gene or connection for details; click a gene to show only its connections.';
-    if (info && info.gene) {
+    let text = 'Point at a gene, term or connection for details; click one to show only its connections.';
+    if (info && info.gene && isTerm(info.gene)) {
+      const t = info.gene;
+      text = (
+        <span>
+          {t.link ? (
+            <a href={t.link} target={LINK_TARGET}>
+              {t.name}
+            </a>
+          ) : (
+            t.name
+          )}{' '}
+          · {termSummary(t)}
+        </span>
+      );
+    } else if (info && info.gene) {
       const g = info.gene;
       text = (
         <span>
@@ -546,8 +691,11 @@ const NetworkGraph = createReactClass({
         <h3>Network</h3>
         <p>
           How the genes in the list are connected: physical and genetic interactions (BioGRID), transcriptional
-          regulation, co-expression across SGD expression datasets, and shared specific GO annotations (GO terms with at
-          most 100 genes). Line width shows the amount of evidence; larger circles have more connections.
+          regulation, co-expression across SGD expression datasets, paralogs, and shared specific terms: GO terms
+          (at most 100 genes, 2+ shared), complexes, pathways, mutant phenotypes (at most 100 genes, 2+ shared, not
+          normal), human diseases, InterPro domains (at most 50 genes) and primary-literature papers (at most 20 genes).
+          Line width shows the amount of evidence; larger circles have more connections. With{' '}
+          <i>Show shared terms as nodes</i>, the shared terms are drawn as boxes linked to their genes instead.
         </p>
         {this.renderControls()}
         {this.state.error ? <div className="alert-box alert">{this.state.error}</div> : null}
@@ -597,7 +745,8 @@ const NetworkGraph = createReactClass({
                 title="Replace the gene list with the genes shown in the network and analyze them"
                 onClick={this.analyzeNetworkGenes}
               >
-                Analyze the {this.visibleNodes().length.toLocaleString()} genes in this network
+                Analyze the {this.visibleNodes().filter((n) => !isTerm(n)).length.toLocaleString()} genes in this
+                network
               </button>
             ) : null}
             <p style={{ marginTop: '0.5rem' }}>
