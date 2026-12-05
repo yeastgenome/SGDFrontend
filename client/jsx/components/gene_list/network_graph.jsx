@@ -225,6 +225,7 @@ const NetworkGraph = createReactClass({
       layout: 'cose',
       hideUnconnected: true,
       termNodes: false,
+      termLabels: false,
       data: null,
       pending: false,
       error: null,
@@ -275,6 +276,22 @@ const NetworkGraph = createReactClass({
 
   setOption(change, reload) {
     this.setState(change, () => (reload ? this.load() : this.draw()));
+  },
+
+  // restyle in place: a redraw would rerun the layout and move every node
+  toggleTermLabels() {
+    const termLabels = !this.state.termLabels;
+    this.setState({ termLabels: termLabels });
+    if (this.cy) {
+      this.cy
+        .style()
+        .selector('node.term')
+        .style('label', termLabels ? 'data(label)' : '')
+        // later rules win in Cytoscape, so restate the hover / clicked labels after it
+        .selector('node.term.hover, node.term.shown')
+        .style('label', 'data(label)')
+        .update();
+    }
   },
 
   toggleEdgeType(key) {
@@ -370,8 +387,8 @@ const NetworkGraph = createReactClass({
           'border-width': 2,
           'font-style': 'italic',
           color: '#444',
-          // labels only on hover or around a clicked node, so they don't pile up
-          label: '',
+          // unless asked for, labels only on hover or around a clicked node, so they don't pile up
+          label: this.state.termLabels ? 'data(label)' : '',
         },
       },
       { selector: 'node.term.hover, node.term.shown', style: { label: 'data(label)', 'z-index': 10 } },
@@ -622,6 +639,19 @@ const NetworkGraph = createReactClass({
                 <small style={{ color: '#999' }}>Tick a shared-term kind (GO, complex, pathway…) to use this</small>
               </div>
             )}
+            {hasTermKind && this.state.termNodes ? (
+              <div>
+                <input
+                  type="checkbox"
+                  id="gla_net_term_labels"
+                  checked={this.state.termLabels}
+                  onChange={this.toggleTermLabels}
+                />
+                <label htmlFor="gla_net_term_labels" title="Otherwise point at a term box for its name">
+                  Show term labels
+                </label>
+              </div>
+            ) : null}
           </div>
         </div>
         {data ? this.renderSummary() : null}
