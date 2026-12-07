@@ -375,7 +375,7 @@ class Header extends Component {
                 <li>
                   <a
                     className="disabled-header-a"
-                    href="https://spell.yeastgenome.org/"
+                    href="https://www.alliancegenome.org/spell/sgd/"
                   >
                     Expression
                   </a>
