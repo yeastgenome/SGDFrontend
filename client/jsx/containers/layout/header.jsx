@@ -178,12 +178,12 @@ class Header extends Component {
                   </a>
                 </li>
                 <li>
-                  <a className="disabled-header-a" href="/blast-sgd">
+                  <a className="disabled-header-a" href="https://www.alliancegenome.org/blast/SGD/R64-5-1m/">
                     BLAST
                   </a>
                 </li>
                 <li>
-                  <a className="disabled-header-a" href="/blast-fungal">
+                  <a className="disabled-header-a" href="https://www.alliancegenome.org/blast/SGD/R64-5-1f/">
                     Fungal BLAST
                   </a>
                 </li>
@@ -234,12 +234,12 @@ class Header extends Component {
                   </a>
                 </li>
                 <li>
-                  <a className="disabled-header-a" href="/blast-sgd">
+                  <a className="disabled-header-a" href="https://www.alliancegenome.org/blast/SGD/R64-5-1m/">
                     BLAST
                   </a>
                 </li>
                 <li>
-                  <a className="disabled-header-a" href="/blast-fungal">
+                  <a className="disabled-header-a" href="https://www.alliancegenome.org/blast/SGD/R64-5-1f/">
                     Fungal BLAST
                   </a>
                 </li>
