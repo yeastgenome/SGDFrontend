@@ -22,6 +22,8 @@ const SeqtoolsUrl = '/run_seqtools';
 const MAX_GENE_TO_SHOW = 4;
 const MAX_GENE = 50;
 const MAX_SEQ_LENGTH_FOR_TOOLS = 10000000;
+const ALLIANCE_BLAST_SGD = 'https://www.alliancegenome.org/blast/SGD/R64-5-1m/';
+const ALLIANCE_BLAST_FUNGAL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1f/';
 
 const GeneSequenceResources = createReactClass({
   getInitialState() {
@@ -763,14 +765,6 @@ const GeneSequenceResources = createReactClass({
   },
 
   getToolsLinks4DNA(seqID, seq) {
-    var blastButton = this.getToolButtonChr('/blast-sgd', 'BLAST', seqID, '');
-    var fungalBlastButton = this.getToolButtonChr(
-      '/blast-fungal',
-      'Fungal BLAST',
-      seqID,
-      ''
-    );
-
     var primerButton = this.getToolButtonChr(
       '/primer3',
       'Design Primers',
@@ -803,8 +797,6 @@ const GeneSequenceResources = createReactClass({
         return (
           <div className="row">
             <div className="large-12 columns">
-              {blastButton}
-              {fungalBlastButton}
               {primerButton}
               {restrictionButton}
               {translatedProteinButton}
@@ -813,21 +805,12 @@ const GeneSequenceResources = createReactClass({
           </div>
         );
       } else {
-        return (
-          <div className="row">
-            <div className="large-12 columns">
-              {blastButton}
-              {fungalBlastButton}
-            </div>
-          </div>
-        );
+        return null;
       }
     } else {
       return (
         <div className="row">
           <div className="large-12 columns">
-            {blastButton}
-            {fungalBlastButton}
             {primerButton}
             <form method="GET" action="/nph-patmatch" target="toolwin">
               <input type="hidden" name="seqtype" value="dna" />
@@ -846,36 +829,14 @@ const GeneSequenceResources = createReactClass({
   },
 
   getToolsLinks4protein(seqID, seq) {
-    var blastButton = this.getToolButtonRawSeq(
-      '/blast-sgd',
-      'BLAST',
-      seqID,
-      'protein'
-    );
-    var fungalBlastButton = this.getToolButtonRawSeq(
-      '/blast-fungal',
-      'Fungal BLAST',
-      seqID,
-      'protein'
-    );
-
     var seqlen = seq.length;
 
     if (seqlen > 20) {
-      return (
-        <div className="row">
-          <div className="large-12 columns">
-            {blastButton}
-            {fungalBlastButton}
-          </div>
-        </div>
-      );
+      return null;
     } else {
       return (
         <div className="row">
           <div className="large-12 columns">
-            {blastButton}
-            {fungalBlastButton}
             <form method="GET" action="/nph-patmatch" target="toolwin">
               <input type="hidden" name="seq" value={seq} />
               <input
@@ -891,14 +852,6 @@ const GeneSequenceResources = createReactClass({
   },
 
   getToolsLinks4chr(seqID, seq) {
-    var blastButton = this.getToolButtonChr('/blast-sgd', 'BLAST', seqID, '');
-    var fungalBlastButton = this.getToolButtonChr(
-      '/blast-fungal',
-      'Fungal BLAST',
-      seqID,
-      ''
-    );
-
     if (seq.length <= MAX_SEQ_LENGTH_FOR_TOOLS) {
       var primerButton = this.getToolButtonChr(
         '/primer3',
@@ -928,8 +881,6 @@ const GeneSequenceResources = createReactClass({
       return (
         <div className="row">
           <div className="large-12 columns">
-            {blastButton}
-            {fungalBlastButton}
             {primerButton}
             {restrictionButton}
             {restrictFragmentsButton}
@@ -938,26 +889,21 @@ const GeneSequenceResources = createReactClass({
         </div>
       );
     } else {
-      return (
-        <div className="row">
-          <div className="large-12 columns">
-            {blastButton}
-            {fungalBlastButton}
-          </div>
-        </div>
-      );
+      return null;
     }
   },
 
   getToolsLinks(gene, strains, ID) {
     var strainPulldown = this.getStrainPulldown(strains);
-    var blastButton = this.getToolButton(gene, '/blast-sgd', 'BLAST', ID, '');
-    var fungalBlastButton = this.getToolButton(
-      gene,
-      '/blast-fungal',
+    var blastButton = this.getAllianceBlastButton(
+      ALLIANCE_BLAST_SGD,
+      'BLAST',
+      gene
+    );
+    var fungalBlastButton = this.getAllianceBlastButton(
+      ALLIANCE_BLAST_FUNGAL,
       'Fungal BLAST',
-      ID,
-      ''
+      gene
     );
     var primerButton = this.getToolButton(
       gene,
@@ -1003,6 +949,16 @@ const GeneSequenceResources = createReactClass({
     );
   },
 
+  // Alliance BLAST fills in the query from the S288C gene, so the strain and flanking choices don't apply
+  getAllianceBlastButton(program, button, name) {
+    return (
+      <form method="GET" action={program} target="toolwin">
+        <input type="hidden" name="name" value={name} />
+        <input type="submit" value={button} style={style.button} />
+      </form>
+    );
+  },
+
   getToolButton(name, program, button, ID, emboss) {
     var strain = this.state.strain;
     if (strain == '') {
@@ -1028,24 +984,6 @@ const GeneSequenceResources = createReactClass({
     }
   },
 
-  getToolButtonRawSeq(program, button, seqID, seqtype) {
-    if (seqtype != '') {
-      return (
-        <form method="GET" action={program} target="toolwin">
-          <input type="hidden" name="sequence_id" value={seqID} />
-          <input type="hidden" name="type" value={seqtype} />
-          <input type="submit" value={button} style={style.button} />
-        </form>
-      );
-    } else {
-      return (
-        <form method="GET" action={program} target="toolwin">
-          <input type="hidden" name="sequence_id" value={seqID} />
-          <input type="submit" value={button} style={style.button} />
-        </form>
-      );
-    }
-  },
 
   getToolButtonChr(program, button, seqID, emboss) {
     if (emboss != '') {
