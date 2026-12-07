@@ -101,9 +101,8 @@ function set_up_tools(table, go_term_finder_id, go_slim_mapper_id, spell_id, all
 			var sys_name = data[i][2];
 			bioent_format_names.push(sys_name);
 		}
-		post_to_url("https://spell.yeastgenome.org/search/show_results", {
-			"search_string" : bioent_format_names
-		});
+		location.assign("https://www.alliancegenome.org/spell/sgd/#/search/" +
+			encodeURIComponent(bioent_format_names.join(" ")));
 	};
 	document.getElementById(alliancemine_id).onclick = function f() {
 		var bioent_format_names = [];
