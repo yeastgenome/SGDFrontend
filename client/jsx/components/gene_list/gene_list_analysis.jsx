@@ -1590,6 +1590,9 @@ const GeneListAnalysis = createReactClass({
     const expanded = this.state.expanded[category.category];
     const results = expanded ? category.results : category.results.slice(0, 10);
     const isGo = category.category.indexOf('go_') === 0;
+    // GO rows carry counts and genes when GO Term Finder's full table was available, but never an FDR
+    const hasCounts = results.some((r) => r.background_count != null);
+    const hasFdr = results.some((r) => r.fdr != null);
     return (
       <div key={category.category} className="panel">
         <h4 style={{ fontSize: '1.4rem' }}>
@@ -1612,11 +1615,11 @@ const GeneListAnalysis = createReactClass({
               <tr>
                 <th>Term</th>
                 <th>Genes in list</th>
-                {isGo ? null : <th>Genes in background</th>}
-                {isGo ? null : <th>Fold</th>}
+                {hasCounts ? <th>Genes in background</th> : null}
+                {hasCounts ? <th>Fold</th> : null}
                 <th>P-value</th>
-                {isGo ? null : <th>FDR</th>}
-                {isGo ? null : <th>Genes</th>}
+                {hasFdr ? <th>FDR</th> : null}
+                {hasCounts ? <th>Genes</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -1642,12 +1645,12 @@ const GeneListAnalysis = createReactClass({
                       </small>
                     ) : null}
                   </td>
-                  <td>{isGo ? r.list_count : r.list_count + ' / ' + r.list_total}</td>
-                  {isGo ? null : <td>{r.background_count + ' / ' + r.background_total}</td>}
-                  {isGo ? null : <td>{r.fold_enrichment}</td>}
+                  <td>{hasCounts ? r.list_count + ' / ' + r.list_total : r.list_count}</td>
+                  {hasCounts ? <td>{r.background_count + ' / ' + r.background_total}</td> : null}
+                  {hasCounts ? <td>{r.fold_enrichment}</td> : null}
                   <td>{formatP(r.pvalue)}</td>
-                  {isGo ? null : <td>{formatP(r.fdr)}</td>}
-                  {isGo ? null : (
+                  {hasFdr ? <td>{formatP(r.fdr)}</td> : null}
+                  {hasCounts ? (
                     <td>
                       {r.genes.map((g, i) => (
                         <span key={g.id}>
@@ -1658,7 +1661,7 @@ const GeneListAnalysis = createReactClass({
                         </span>
                       ))}
                     </td>
-                  )}
+                  ) : null}
                 </tr>
               ))}
             </tbody>

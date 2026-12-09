@@ -537,7 +537,7 @@ const NetworkGraph = createReactClass({
     const hasTermKind = TERM_KINDS.some((k) => this.state.edgeTypes[k]);
     return (
       <div>
-        <div style={{ marginBottom: '0.5rem' }}>
+        <div style={{ marginBottom: '0.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
           {EDGE_TYPES.map((t) => (
             <span key={t.key} style={{ marginRight: '1.25rem', whiteSpace: 'nowrap' }}>
               <input
