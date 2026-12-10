@@ -165,14 +165,6 @@ class Header extends Component {
               <a href="#">Analyze</a>
               <ul className="dropdown">
                 <li>
-                  <a
-                    className="disabled-header-a"
-                    href="https://www.alliancegenome.org/bluegenes/alliancemine/upload/input"
-                  >
-                    Gene Lists
-                  </a>
-                </li>
-                <li>
                   <a className="disabled-header-a" href="/gene-list-analysis">
                     Gene List Analysis
                   </a>
