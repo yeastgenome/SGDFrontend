@@ -62,9 +62,21 @@ def backend_unavailable(exc, request):
     response.headers['Retry-After'] = '60'
     return response
 
+# SGD BLAST moved to Alliance BLAST; the release-specific URLs change with each
+# genome release, so redirect with 302 rather than 301
+ALLIANCE_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1m/'
+ALLIANCE_FUNGAL_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1f/'
+
+
+def alliance_blast_redirect(request, base_url):
+    # carry the gene prefill (?name=X[&type=protein|genomic]); other old parameters have no Alliance equivalent
+    params = [(key, request.params[key]) for key in ('name', 'type') if request.params.get(key)]
+    return HTTPFound(base_url + ('?' + urllib.parse.urlencode(params) if params else ''))
+
+
 @view_config(route_name='blast_fungal')
 def blast_fungal(request):
-    return render_to_response(TEMPLATE_ROOT + 'blast_fungal.jinja2', {}, request=request)
+    return alliance_blast_redirect(request, ALLIANCE_FUNGAL_BLAST_URL)
 
 @view_config(route_name='blog_archive')
 @view_config(route_name='blog_category')
@@ -111,7 +123,7 @@ def blog_post(request):
 
 @view_config(route_name='blast_sgd')
 def blast_sgd(request):
-    return render_to_response(TEMPLATE_ROOT + 'blast_sgd.jinja2', {}, request=request)
+    return alliance_blast_redirect(request, ALLIANCE_BLAST_URL)
 
 @view_config(route_name='patmatch')
 def patmatch(request):
