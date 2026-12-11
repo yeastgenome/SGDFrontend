@@ -33,6 +33,7 @@ sequenceView.render = function () {
 
   // render navbar with alt & other strain info
   var _detailsCallback = (err, detailsModel) => {
+    if (err) return;
     renderNavBar(
       detailsModel.attributes.altStrains.length,
       detailsModel.attributes.otherStrains.length,

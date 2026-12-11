@@ -24,7 +24,7 @@ module.exports = class AlignmentIndexModel extends BaseModel {
     } else {
       super.fetch((err, resp) => {
         callback(err, resp);
-        localStorage.setItem(storageKey, JSON.stringify(resp));
+        if (!err) localStorage.setItem(storageKey, JSON.stringify(resp));
       });
     }
   }
