@@ -64,8 +64,8 @@ def backend_unavailable(exc, request):
 
 # SGD BLAST moved to Alliance BLAST; the release-specific URLs change with each
 # genome release, so redirect with 302 rather than 301
-ALLIANCE_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1m/'
-ALLIANCE_FUNGAL_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1f/'
+ALLIANCE_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/'
+ALLIANCE_FUNGAL_BLAST_URL = 'https://www.alliancegenome.org/blast/SGD/fungal/'
 
 
 def alliance_blast_redirect(request, base_url):
