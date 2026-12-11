@@ -24,6 +24,27 @@ const MAX_GENE = 50;
 const MAX_SEQ_LENGTH_FOR_TOOLS = 10000000;
 const ALLIANCE_BLAST_SGD = 'https://www.alliancegenome.org/blast/SGD/';
 const ALLIANCE_BLAST_FUNGAL = 'https://www.alliancegenome.org/blast/SGD/fungal/';
+const ALLIANCE_JBROWSE = 'https://www.alliancegenome.org/jbrowse2/';
+const ALLIANCE_JBROWSE_ASSEMBLY = 'Saccharomyces_cerevisiae';
+const ALLIANCE_JBROWSE_TRACKS =
+  'Saccharomyces_cerevisiae_all_genes,Saccharomyces_cerevisiae_non-gene_features';
+
+// Alliance JBrowse 2 link for chr<chr>[:start..end] (chr is a roman numeral or 'mt')
+const allianceJBrowseUrl = (chr, start, end) => {
+  var loc = 'chr' + chr;
+  if (typeof start != 'undefined' && typeof end != 'undefined') {
+    loc += ':' + Math.min(start, end) + '..' + Math.max(start, end);
+  }
+  return (
+    ALLIANCE_JBROWSE +
+    '?assembly=' +
+    ALLIANCE_JBROWSE_ASSEMBLY +
+    '&loc=' +
+    encodeURIComponent(loc) +
+    '&tracks=' +
+    ALLIANCE_JBROWSE_TRACKS
+  );
+};
 
 const GeneSequenceResources = createReactClass({
   getInitialState() {
@@ -310,10 +331,7 @@ const GeneSequenceResources = createReactClass({
       </span>,
     ];
 
-    var url = 'https://jbrowse.yeastgenome.org/?loc=chr' + chr;
-    if (typeof start != 'undefined') {
-      url += ':' + start + '..' + end;
-    }
+    var url = allianceJBrowseUrl(chr, start, end);
     browserRow.push(
       <span style={style.textFont}>
         <a href={url} target="infowin2">
@@ -476,14 +494,7 @@ const GeneSequenceResources = createReactClass({
       }
       var start = chrCoords['start'];
       var end = chrCoords['end'];
-      var url =
-        'https://jbrowse.yeastgenome.org/?loc=chr' +
-        chr +
-        ':' +
-        start +
-        '..' +
-        end +
-        '&tracks=All%20Annotated%20Sequence%20Features%2CProtein-Coding-Genes%2CDNA&highlight=';
+      var url = allianceJBrowseUrl(chr, start, end);
       if (chr === '2-micron plasmid') {
         browserRow.push(<span style={style.textFont}> </span>);
       } else {

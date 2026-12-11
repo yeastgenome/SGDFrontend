@@ -139,8 +139,9 @@ const SequenceComposite = createReactClass({
         />
       );
       var _jbHref =
-        'https://jbrowse.yeastgenome.org/?loc=' +
-        this.props.focusLocusFormatName;
+        'https://www.alliancegenome.org/jbrowse2/?assembly=Saccharomyces_cerevisiae&loc=' +
+        encodeURIComponent(this.props.focusLocusFormatName) +
+        '&tracks=Saccharomyces_cerevisiae_all_genes,Saccharomyces_cerevisiae_non-gene_features';
       if (this.props.mainStrain != 'S288C') {
         node = (
           <div>
