@@ -65,6 +65,7 @@ var AsyncSequenceView = createReactClass({
     return {
       neighborsModel: null,
       detailsModel: null,
+      loadError: false,
     };
   },
 
@@ -107,28 +108,53 @@ var AsyncSequenceView = createReactClass({
     });
 
     _neighborsModel.fetch((err, response) => {
-      if (this._isMounted) {
-        this.setState({ neighborsModel: _neighborsModel });
-        var _detailsModel = new SequenceDetailsModel({
-          id: this.props.locusId,
-          mainStrain: this.props.mainStrain,
-          locusDiplayName: this.props.locusDisplayName,
-          locusFormatName: this.props.locusFormatName,
-          locusSGDID: this.props.locusSGDID,
-        });
-        _detailsModel.fetch((err, response) => {
-          if (this._isMounted) this.setState({ detailsModel: _detailsModel });
-
-          // call details callback (if defined)
-          if (this.props.detailsCallback) {
-            this.props.detailsCallback(err, _detailsModel);
-          }
-        });
+      if (!this._isMounted) return;
+      if (err) {
+        this.setState({ loadError: true });
+        if (this.props.detailsCallback) this.props.detailsCallback(err, null);
+        return;
       }
+      this.setState({ neighborsModel: _neighborsModel });
+      var _detailsModel = new SequenceDetailsModel({
+        id: this.props.locusId,
+        mainStrain: this.props.mainStrain,
+        locusDiplayName: this.props.locusDisplayName,
+        locusFormatName: this.props.locusFormatName,
+        locusSGDID: this.props.locusSGDID,
+      });
+      _detailsModel.fetch((err, response) => {
+        if (this._isMounted) {
+          if (err) {
+            this.setState({ loadError: true });
+          } else {
+            this.setState({ detailsModel: _detailsModel });
+          }
+        }
+
+        // call details callback (if defined)
+        if (this.props.detailsCallback) {
+          this.props.detailsCallback(err, err ? null : _detailsModel);
+        }
+      });
     });
   },
 
+  _retry: function (e) {
+    e.preventDefault();
+    this.setState({ neighborsModel: null, detailsModel: null, loadError: false });
+    this._fetchData();
+  },
+
   _getMainStrainNode: function () {
+
+    if (this.state.loadError) {
+      return (
+        <div className="callout warning">
+          The sequence information could not be loaded.{' '}
+          <a href="#" onClick={this._retry}>Retry</a>
+        </div>
+      );
+    }
 
     var innerNode = (
       <SequenceComposite

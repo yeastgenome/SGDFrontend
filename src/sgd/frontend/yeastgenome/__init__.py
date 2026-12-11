@@ -401,6 +401,9 @@ def yeastgenome_frontend(backend_url, heritage_url, log_directory, **configs):
         ## new section added by SW for caching
         from pyramid.events import NewResponse
         def no_cache_listener(event):
+            # keep explicit caching set by a view (e.g. locus sequence data in redirect.py)
+            if event.response.cache_control.max_age is not None:
+                return
             event.response.headers.update({
                 'Cache-Control': 'no-store, must-revalidate',
                 'Pragma': 'no-cache',

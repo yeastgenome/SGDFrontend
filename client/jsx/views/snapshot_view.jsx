@@ -34,6 +34,7 @@ snapshotView.render = function () {
     url: '/redirect_backend?param=genomesnapshot',
   });
   genomeModel.fetch((err, nestedData) => {
+    if (err) return;
     // features visualization and table alt
     var featuresData = nestedData.featuresData;
     ReactDOM.render(
