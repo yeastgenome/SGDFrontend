@@ -22,8 +22,8 @@ const SeqtoolsUrl = '/run_seqtools';
 const MAX_GENE_TO_SHOW = 4;
 const MAX_GENE = 50;
 const MAX_SEQ_LENGTH_FOR_TOOLS = 10000000;
-const ALLIANCE_BLAST_SGD = 'https://www.alliancegenome.org/blast/SGD/R64-5-1m/';
-const ALLIANCE_BLAST_FUNGAL = 'https://www.alliancegenome.org/blast/SGD/R64-5-1f/';
+const ALLIANCE_BLAST_SGD = 'https://www.alliancegenome.org/blast/SGD/';
+const ALLIANCE_BLAST_FUNGAL = 'https://www.alliancegenome.org/blast/SGD/fungal/';
 
 const GeneSequenceResources = createReactClass({
   getInitialState() {
