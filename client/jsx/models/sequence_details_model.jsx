@@ -6,11 +6,14 @@ var BaseModel = require('./base_model.jsx');
 var LocusFormatHelper = require('../lib/locus_format_helper.jsx');
 
 var MAIN_STRAIN_NAME = 'S288C';
+// precomputed by SGDBackend scripts/loading/sequence/upload_sequence_details.py
+var SEQUENCE_S3_URL = 'https://s3-us-west-2.amazonaws.com/sgd-prod-expression-details/sequence';
 
 module.exports = class SequenceDetailsModel extends BaseModel {
   constructor(options) {
     options = options || {};
-    options.url = `/redirect_backend?param=locus/${options.id}/sequence_details`;
+    options.url = `${SEQUENCE_S3_URL}/${options.id}/sequence_details.json`;
+    options.fallbackUrl = `/redirect_backend?param=locus/${options.id}/sequence_details`;
     super(options);
     this.baseAttributes = options;
   }

@@ -110,7 +110,7 @@ var AsyncSequenceView = createReactClass({
     _neighborsModel.fetch((err, response) => {
       if (!this._isMounted) return;
       if (err) {
-        this.setState({ loadError: true });
+        this.setState({ loadError: err.noData ? 'nodata' : 'failed' });
         if (this.props.detailsCallback) this.props.detailsCallback(err, null);
         return;
       }
@@ -125,7 +125,7 @@ var AsyncSequenceView = createReactClass({
       _detailsModel.fetch((err, response) => {
         if (this._isMounted) {
           if (err) {
-            this.setState({ loadError: true });
+            this.setState({ loadError: err.noData ? 'nodata' : 'failed' });
           } else {
             this.setState({ detailsModel: _detailsModel });
           }
@@ -147,6 +147,9 @@ var AsyncSequenceView = createReactClass({
 
   _getMainStrainNode: function () {
 
+    if (this.state.loadError === 'nodata') {
+      return <p>No sequence information is available for this feature.</p>;
+    }
     if (this.state.loadError) {
       return (
         <div className="callout warning">

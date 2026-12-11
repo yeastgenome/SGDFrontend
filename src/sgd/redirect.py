@@ -15,6 +15,7 @@ TABLE_TIMEOUT = (BACKEND_TIMEOUT[0], float(os.getenv('BACKEND_TABLE_READ_TIMEOUT
 
 # Locus sequence data only changes with a genome release or a sequence update,
 # so let browsers reuse it (gene page <-> Sequence/Protein tabs, repeat visits).
+# Gene pages read it from S3 first; these requests are the fallback.
 CACHEABLE_PARAM = re.compile(r'^/?locus/\d+/(neighbor_)?sequence_details$')
 CACHEABLE_MAX_AGE = 86400
 
@@ -25,6 +26,7 @@ def do_redirect(request):
 
     data = {}
     cacheable = False
+    failed = False
     if p.get('param'):
         if p.get('param') == 'go_release':
             url = 'http://current.geneontology.org/metadata/release-date.json'
@@ -41,14 +43,23 @@ def do_redirect(request):
                     if key == 'param':
                         continue
                     url = url + "&" + key + "=" + p.get(key)
+        sequence_param = bool(CACHEABLE_PARAM.match(p.get('param')))
         try:
             res = requests.get(url, timeout=TABLE_TIMEOUT)
             if res.status_code == 200:
                 data = json.loads(res.text)
-                cacheable = bool(data) and bool(CACHEABLE_PARAM.match(p.get('param')))
+                cacheable = bool(data) and sequence_param
+                # the backend views answer null when they raise
+                failed = sequence_param and data is None
+            elif sequence_param and res.status_code != 404:
+                failed = True
         except (requests.exceptions.RequestException, ValueError):
             data = {}
+            failed = sequence_param
     response = Response(body=json.dumps(data), content_type='application/json', charset='UTF-8')
+    if failed:
+        # an error status (not an empty 200) so the page retries instead of reporting "no data"
+        response.status = 502
     if cacheable:
         response.cache_control.public = True
         response.cache_control.max_age = CACHEABLE_MAX_AGE
